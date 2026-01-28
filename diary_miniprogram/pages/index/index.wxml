@@ -1,0 +1,20 @@
+<!-- index.wxml -->
+<view class="container">
+  <view class="header">
+    <text class="title">日记九宫格</text>
+    <text class="subtitle">记录今日，规划明天</text>
+  </view>
+  
+  <view class="input-area">
+    <textarea 
+      class="diary-input" 
+      placeholder="请输入今日日记内容..." 
+      bindinput="onInputChange"
+      value="{{diaryContent}}"
+    />
+  </view>
+  
+  <view class="button-area">
+    <button class="submit-btn" bindtap="submitDiary">生成九宫格</button>
+  </view>
+</view>

@@ -1,0 +1,126 @@
+/* 全局样式 */
+body {
+    background-color: #f8f9fa;
+    font-family: 'Microsoft YaHei', sans-serif;
+}
+
+.container {
+    max-width: 1200px;
+}
+
+/* 九宫格样式 */
+.grid-container {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.grid-row {
+    display: flex;
+    width: 100%;
+}
+
+.grid-cell {
+    flex: 1;
+    aspect-ratio: 1;
+    border: 1px solid #dee2e6;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 14px;
+    word-break: break-word;
+    background-color: #ffffff;
+    transition: all 0.3s ease;
+}
+
+.grid-cell:hover {
+    background-color: #f0f7ff;
+    transform: scale(1.02);
+}
+
+/* 可编辑九宫格输入框样式 */
+.grid-cell-input {
+    flex: 1;
+    aspect-ratio: 1;
+    border: 2px solid #dee2e6;
+    padding: 10px;
+    text-align: center;
+    font-size: 14px;
+    background-color: #ffffff;
+    transition: all 0.3s ease;
+    border-radius: 4px;
+    margin: 2px;
+}
+
+.grid-cell-input:focus {
+    border-color: #007bff;
+    background-color: #f0f7ff;
+    outline: none;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+.grid-cell-input:hover {
+    border-color: #adb5bd;
+}
+
+/* 语音输入相关样式 */
+.recording {
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.4);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(220, 53, 69, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0);
+    }
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+    .grid-cell, .grid-cell-input {
+        font-size: 12px;
+        padding: 5px;
+    }
+}
+
+/* 主题颜色 */
+.theme-default .grid-cell, .theme-default .grid-cell-input {
+    background-color: #ffffff;
+    color: #212529;
+}
+
+.theme-dark .grid-cell, .theme-dark .grid-cell-input {
+    background-color: #343a40;
+    color: #f8f9fa;
+}
+
+.theme-pastel .grid-cell, .theme-pastel .grid-cell-input {
+    background-color: #f8edeb;
+    color: #6d6875;
+}
+
+/* 加载指示器 */
+#loadingIndicator {
+    margin: 20px 0;
+}
+
+/* 历史记录样式 */
+.history-item {
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.history-item:hover {
+    background-color: #f0f7ff;
+}

@@ -1,0 +1,118 @@
+# 懂鸟·成就清单导出
+# 导出时间: 2025-10-10 21:49:52
+# 记录版本: IOC14.1
+# 清单名称: 我的成就清单
+# 物种数量: 103
+# 观察记录总数: 103
+# 格式说明: 数据类型\t序号\t中文名\t英文名\t学名\t观察时间\t观察地点\t观察描述\t观察次数
+
+鸟种	1	乌鸫	Chinese Blackbird	Turdus mandarinus	2025-07-20 15:13:21	-	-	1
+鸟种	2	白头鹎	Light-vented Bulbul	Pycnonotus sinensis	2025-07-20 15:13:28	-	-	1
+鸟种	3	金翅雀	Grey-capped Greenfinch	Chloris sinica	2025-07-20 15:13:33	-	-	1
+鸟种	4	喜鹊	Oriental Magpie	Pica serica	2025-07-20 15:13:44	-	-	1
+鸟种	5	小䴙䴘	Little Grebe	Tachybaptus ruficollis	2025-07-20 15:13:49	-	-	1
+鸟种	6	家燕	Barn Swallow	Hirundo rustica	2025-07-20 15:14:22	-	-	1
+鸟种	7	凤头䴙䴘	Great Crested Grebe	Podiceps cristatus	2025-07-20 15:14:29	-	-	1
+鸟种	8	东方大苇莺	Oriental Reed Warbler	Acrocephalus orientalis	2025-07-20 15:14:33	-	-	1
+鸟种	9	鸳鸯	Mandarin Duck	Aix galericulata	2025-07-20 15:14:41	-	-	1
+鸟种	10	绿头鸭	Mallard	Anas platyrhynchos	2025-07-20 15:14:48	-	-	1
+鸟种	11	苍鹭	Grey Heron	Ardea cinerea	2025-07-20 15:14:54	-	-	1
+鸟种	12	原鸽	Rock Dove	Columba livia	2025-07-20 15:14:58	-	-	1
+鸟种	13	白鹇	Silver Pheasant	Lophura nycthemera	2025-07-20 15:15:04	-	-	1
+鸟种	14	黑短脚鹎	Black Bulbul	Hypsipetes leucocephalus	2025-07-20 15:15:08	-	-	1
+鸟种	15	叉尾太阳鸟	Fork-tailed Sunbird	Aethopyga christinae	2025-07-20 15:15:12	-	-	1
+鸟种	16	栗背短脚鹎	Chestnut Bulbul	Hemixos castanonotus	2025-07-20 15:15:17	-	-	1
+鸟种	17	北红尾鸲	Daurian Redstart	Phoenicurus auroreus	2025-07-20 15:15:31	-	-	1
+鸟种	18	橙腹叶鹎	Orange-bellied Leafbird	Chloropsis hardwickii	2025-07-20 15:15:37	-	-	1
+鸟种	19	黑天鹅	Black Swan	Cygnus atratus	2025-07-20 15:15:59	-	-	1
+鸟种	20	麻雀	Eurasian Tree Sparrow	Passer montanus	2025-07-20 15:16:31	-	-	1
+鸟种	21	绿翅短脚鹎	Mountain Bulbul	Ixos mcclellandii	2025-07-20 15:16:38	-	-	1
+鸟种	22	橙翅噪鹛	Elliot's Laughingthrush	Trochalopteron elliotii	2025-07-28 12:21:56	-	-	1
+鸟种	23	斑翅朱雀	Three-banded Rosefinch	Carpodacus trifasciatus	2025-07-28 12:41:45	-	-	1
+鸟种	24	大噪鹛	Giant Laughingthrush	Ianthocincla maxima	2025-07-28 12:44:00	-	-	1
+鸟种	25	赤麻鸭	Ruddy Shelduck	Tadorna ferruginea	2025-07-28 12:55:02	-	-	1
+鸟种	26	高山兀鹫	Himalayan Vulture	Gyps himalayensis	2025-07-28 13:07:31	-	-	1
+鸟种	27	白喉红尾鸲	White-throated Redstart	Phoenicurus schisticeps	2025-07-28 13:07:48	-	-	1
+鸟种	28	白腰雪雀	White-rumped Snowfinch	Onychostruthus taczanowskii	2025-07-30 11:58:08	-	-	1
+鸟种	29	红嘴山鸦	Red-billed Chough	Pyrrhocorax pyrrhocorax	2025-07-30 14:51:23	-	-	1
+鸟种	30	赭红尾鸲	Black Redstart	Phoenicurus ochruros	2025-07-30 15:04:40	-	-	1
+鸟种	31	黑水鸡	Common Moorhen	Gallinula chloropus	2025-07-30 15:38:10	-	-	1
+鸟种	32	须浮鸥	Whiskered Tern	Chlidonias hybrida	2025-07-30 15:39:40	-	-	1
+鸟种	33	红头潜鸭	Common Pochard	Aythya ferina	2025-07-30 15:45:16	-	-	1
+鸟种	34	棕背黑头鸫	White-backed Thrush	Turdus kessleri	2025-08-01 17:43:51	-	-	1
+鸟种	35	黑鸢	Black Kite	Milvus migrans	2025-08-01 17:45:50	-	-	1
+鸟种	36	林雕	Black Eagle	Ictinaetus malaiensis	2025-08-01 17:45:50	-	-	1
+鸟种	37	普通朱雀	Common Rosefinch	Carpodacus erythrinus	2025-08-01 17:49:51	-	-	1
+鸟种	38	黄腹柳莺	Tickell's Leaf Warbler	Phylloscopus affinis	2025-08-01 17:51:25	-	-	1
+鸟种	39	白顶溪鸲	White-capped Redstart	Phoenicurus leucocephalus	2025-08-01 17:53:40	-	-	1
+鸟种	40	白腰文鸟	White-rumped Munia	Lonchura striata	2025-08-06 09:26:49	-	-	1
+鸟种	41	红耳鹎	Red-whiskered Bulbul	Pycnonotus jocosus	2025-08-06 10:41:07	-	-	1
+鸟种	42	灰头绿啄木鸟	Grey-headed Woodpecker	Picus canus	2025-08-08 09:28:28	-	-	1
+鸟种	43	云雀	Eurasian Skylark	Alauda arvensis	2025-08-08 10:47:13	-	-	1
+鸟种	44	红脚鹬	Common Redshank	Tringa totanus	2025-08-08 10:56:01	-	-	1
+鸟种	45	灰雁	Greylag Goose	Anser anser	2025-08-08 10:57:12	-	-	1
+鸟种	46	大山雀	Japanese Tit	Parus minor	2025-08-29 00:05:57	-	-	1
+鸟种	47	紫寿带	Black Paradise Flycatcher	Terpsiphone atrocaudata	2025-09-06 12:52:57	-	-	1
+鸟种	48	画眉	Chinese Hwamei	Garrulax canorus	2025-09-06 19:44:51	-	-	1
+鸟种	49	棕背伯劳	Long-tailed Shrike	Lanius schach	2025-09-06 19:45:24	-	-	1
+鸟种	50	夜鹭	Black-crowned Night Heron	Nycticorax nycticorax	2025-09-07 11:29:50	-	-	1
+鸟种	51	白鹭	Little Egret	Egretta garzetta	2025-09-07 11:30:02	-	-	1
+鸟种	52	普通翠鸟	Common Kingfisher	Alcedo atthis	2025-09-07 11:30:17	-	-	1
+鸟种	53	鹊鸲	Oriental Magpie-Robin	Copsychus saularis	2025-09-07 12:15:48	-	-	1
+鸟种	54	灰鹡鸰	Grey Wagtail	Motacilla cinerea	2025-09-07 16:16:12	-	-	1
+鸟种	55	八哥	Crested Myna	Acridotheres cristatellus	2025-09-07 16:22:15	-	-	1
+鸟种	56	棕头鸥	Brown-headed Gull	Chroicocephalus brunnicephalus	2025-09-08 20:16:39	-	-	1
+鸟种	57	红嘴鸥	Black-headed Gull	Chroicocephalus ridibundus	2025-09-08 20:18:11	-	-	1
+鸟种	58	小云雀	Oriental Skylark	Alauda gulgula	2025-09-08 20:19:45	-	-	1
+鸟种	59	白颊噪鹛	White-browed Laughingthrush	Pterorhinus sannio	2025-09-08 20:25:52	-	-	1
+鸟种	60	渡鸦	Northern Raven	Corvus corax	2025-09-08 20:29:35	-	-	1
+鸟种	61	白骨顶	Eurasian Coot	Fulica atra	2025-09-08 20:30:29	-	-	1
+鸟种	62	暗绿绣眼鸟	Swinhoe's White-eye	Zosterops simplex	2025-09-08 20:51:19	-	-	1
+鸟种	63	灰喜鹊	Azure-winged Magpie	Cyanopica cyanus	2025-09-08 20:56:47	-	-	1
+鸟种	64	山斑鸠	Oriental Turtle Dove	Streptopelia orientalis	2025-09-13 09:33:40	-	-	1
+鸟种	65	大白鹭	Great Egret	Ardea alba	2025-09-13 10:56:52	-	-	1
+鸟种	66	黄鹡鸰	Eastern Yellow Wagtail	Motacilla tschutschensis	2025-09-13 11:06:03	-	-	1
+鸟种	67	纯色山鹪莺	Plain Prinia	Prinia inornata	2025-09-13 12:41:57	-	-	1
+鸟种	68	戴胜	Eurasian Hoopoe	Upupa epops	2025-09-13 13:03:13	-	-	1
+鸟种	69	林鹬	Wood Sandpiper	Tringa glareola	2025-09-13 15:38:40	-	-	1
+鸟种	70	黑尾蜡嘴雀	Chinese Grosbeak	Eophona migratoria	2025-09-13 15:40:44	-	-	1
+鸟种	71	黑领椋鸟	Black-collared Starling	Gracupica nigricollis	2025-09-13 15:52:04	-	-	1
+鸟种	72	白鹡鸰	White Wagtail	Motacilla alba	2025-09-13 16:15:26	-	-	1
+鸟种	73	灰山椒鸟	Ashy Minivet	Pericrocotus divaricatus	2025-09-20 14:05:31	-	-	1
+鸟种	74	黑脸噪鹛	Masked Laughingthrush	Pterorhinus perspicillatus	2025-09-20 14:07:56	-	-	1
+鸟种	75	丝光椋鸟	Red-billed Starling	Spodiopsar sericeus	2025-09-20 14:48:23	-	-	1
+鸟种	76	银喉长尾山雀	Silver-throated Bushtit	Aegithalos glaucogularis	2025-09-20 14:51:33	-	-	1
+鸟种	77	红头长尾山雀	Black-throated Bushtit	Aegithalos concinnus	2025-09-21 08:48:35	-	-	1
+鸟种	78	领雀嘴鹎	Collared Finchbill	Spizixos semitorques	2025-09-21 09:00:17	-	-	1
+鸟种	79	灰树鹊	Grey Treepie	Dendrocitta formosae	2025-09-21 09:15:39	-	-	1
+鸟种	80	乌鹟	Dark-sided Flycatcher	Muscicapa sibirica	2025-09-21 09:42:14	-	-	1
+鸟种	81	星头啄木鸟	Grey-capped Pygmy Woodpecker	Yungipicus canicapillus	2025-09-21 09:49:14	-	-	1
+鸟种	82	池鹭	Chinese Pond Heron	Ardeola bacchus	2025-09-21 14:33:29	-	-	1
+鸟种	83	极北柳莺	Arctic Warbler	Phylloscopus borealis	2025-09-21 14:38:01	-	-	1
+鸟种	84	北灰鹟	Asian Brown Flycatcher	Muscicapa dauurica	2025-10-01 09:40:00	-	-	1
+鸟种	85	灰喉山椒鸟	Grey-chinned Minivet	Pericrocotus solaris	2025-10-01 10:14:19	-	-	1
+鸟种	86	黄腹山鹪莺	Yellow-bellied Prinia	Prinia flaviventris	2025-10-01 11:09:06	-	-	1
+鸟种	87	华南斑胸钩嘴鹛	Grey-sided Scimitar Babbler	Erythrogenys swinhoei	2025-10-01 11:25:26	-	-	1
+鸟种	88	小灰山椒鸟	Swinhoe's Minivet	Pericrocotus cantonensis	2025-10-05 20:01:13	-	-	1
+鸟种	89	树鹨	Olive-backed Pipit	Anthus hodgsoni	2025-10-07 15:13:05	-	-	1
+鸟种	90	黄喉鹀	Yellow-throated Bunting	Emberiza elegans	2025-10-07 15:38:55	-	-	1
+鸟种	91	黑头䴓	Chinese Nuthatch	Sitta villosa	2025-10-07 15:52:28	-	-	1
+鸟种	92	褐头山雀	Willow Tit	Poecile montanus	2025-10-07 16:27:35	-	-	1
+鸟种	93	大斑啄木鸟	Great Spotted Woodpecker	Dendrocopos major	2025-10-07 16:43:24	-	-	1
+鸟种	94	棕扇尾莺	Zitting Cisticola	Cisticola juncidis	2025-10-07 17:08:49	-	-	1
+鸟种	95	东亚石䳭	Amur Stonechat	Saxicola stejnegeri	2025-10-07 17:25:42	-	-	1
+鸟种	96	棕头鸦雀	Vinous-throated Parrotbill	Suthora webbiana	2025-10-07 17:49:49	-	-	1
+鸟种	97	黄眉柳莺	Yellow-browed Warbler	Phylloscopus inornatus	2025-10-07 19:28:22	-	-	1
+鸟种	98	黄腰柳莺	Pallas's Leaf Warbler	Phylloscopus proregulus	2025-10-07 19:37:52	-	-	1
+鸟种	99	蓝喉太阳鸟	Mrs. Gould's Sunbird	Aethopyga gouldiae	2025-10-09 00:17:30	-	-	1
+鸟种	100	牛背鹭	Eastern Cattle Egret	Bubulcus coromandus	2025-10-09 22:14:08	-	-	1
+鸟种	101	黑尾鸥	Black-tailed Gull	Larus crassirostris	2025-10-09 22:24:58	-	-	1
+鸟种	102	中白鹭	Medium Egret	Ardea intermedia	2025-10-09 22:40:29	-	-	1
+鸟种	103	斑嘴鸭	Eastern Spot-billed Duck	Anas zonorhyncha	2025-10-09 22:56:37	-	-	1
+
+# --- 导出完成 ---
+# 数据类型说明:
+# 鸟种: 物种基本信息行
+# 观察记录: 具体观察记录行（当物种有多次观察时）
+# 注意：此文件用于备份和恢复成就清单数据
+# 请勿手动修改文件格式，以免导入时出现错误

@@ -1,0 +1,32 @@
+<!-- diary.wxml -->
+<view class="container">
+  <view class="header">
+    <text class="title">日记分析结果</text>
+  </view>
+  
+  <view class="section">
+    <view class="section-title">今日复盘</view>
+    <view class="section-content">{{reflectionSummary}}</view>
+  </view>
+  
+  <view class="grid-container">
+    <view class="grid-row" wx:for="{{[0, 1, 2]}}" wx:for-item="row" wx:key="row">
+      <view class="grid-cell" wx:for="{{[0, 1, 2]}}" wx:for-item="col" wx:key="col">
+        <text>{{gridData[row*3+col]}}</text>
+      </view>
+    </view>
+  </view>
+  
+  <view class="section">
+    <view class="section-title">明日计划</view>
+    <view class="section-content">{{planSummary}}</view>
+  </view>
+  
+  <view class="button-area">
+    <button class="action-btn back-btn" bindtap="goBack">返回</button>
+    <button class="action-btn save-btn" bindtap="saveAsImage">保存为图片</button>
+  </view>
+  
+  <!-- 用于生成图片的隐藏画布 -->
+  <canvas type="2d" id="diary-canvas" class="hidden-canvas"></canvas>
+</view>
