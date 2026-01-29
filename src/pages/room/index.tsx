@@ -1,9 +1,9 @@
-import { View, Text, Button } from '@tarojs/components'
+import { View, Text, Button, ScrollView, Textarea } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { useGameStore } from '../../store/gameStore'
 import { subscribeToRoom, addBot } from '../../services/room'
-import { setReady, startGame, submitVote, nextPhase, revealResults, resetGame } from '../../services/game'
+import { setReady, startGame, submitVote, nextPhase, revealResults, resetGame, setMatchResult, importScores } from '../../services/game'
 
 export default function Room() {
   const router = useRouter()
@@ -16,15 +16,19 @@ export default function Room() {
     roomCode,
     roomMode,
     myRole,
-    votes
+    votes,
+    scores
   } = useGameStore()
 
-  // State hooks must be declared at the top level
+  // Local State
   const [viewedRole, setViewedRole] = useState(false)
   const [selectedVoteId, setSelectedVoteId] = useState<string | null>(null)
+  const [showScoreboard, setShowScoreboard] = useState(false)
+  const [isRevealing, setIsRevealing] = useState(false)
 
-  // Debug log to check data state
-  console.log('Room Render:', { user, players, gameState, votes, roomMode })
+  useEffect(() => {
+    setIsRevealing(false)
+  }, [gameState?.phase])
 
   useEffect(() => {
     if (roomId) {
@@ -35,123 +39,177 @@ export default function Room() {
     }
   }, [roomId])
 
-  // Phase Renderers
+  // --- Components ---
+
+  const ScoreboardModal = () => {
+    if (!showScoreboard) return null
+
+    const sortedScores = Object.entries(scores || {})
+      .sort(([, a], [, b]) => b - a)
+
+    const handleCopy = () => {
+      const text = sortedScores.map(([name, score]) => `${name}: ${score}`).join('\n')
+      Taro.setClipboardData({ data: text })
+    }
+
+    const handlePaste = async () => {
+      try {
+        const res = await Taro.getClipboardData()
+        const text = res.data
+        // Parse: "Name: 10"
+        const newScores = {}
+        text.split('\n').forEach(line => {
+          const parts = line.split(/[:：]/)
+          if (parts.length >= 2) {
+            const name = parts[0].trim()
+            const score = parseInt(parts[1].trim())
+            if (!isNaN(score)) {
+              newScores[name] = score
+            }
+          }
+        })
+        if (Object.keys(newScores).length > 0) {
+          await importScores(roomId, newScores)
+          Taro.showToast({ title: '导入成功' })
+        } else {
+          Taro.showToast({ title: '格式错误', icon: 'none' })
+        }
+      } catch (e) {
+        Taro.showToast({ title: '读取剪贴板失败', icon: 'none' })
+      }
+    }
+
+    return (
+      <View style={{
+        position: 'fixed', top: 0, left: 0, width: '100%', height: '100%',
+        backgroundColor: 'rgba(0,0,0,0.7)', zIndex: 999,
+        display: 'flex', alignItems: 'center', justifyContent: 'center'
+      }} onClick={() => setShowScoreboard(false)}>
+        <View style={{
+          width: '80%', maxHeight: '70%', backgroundColor: '#1a1a1a',
+          borderRadius: '16px', padding: '20px', display: 'flex', flexDirection: 'column'
+        }} onClick={e => e.stopPropagation()}>
+          <Text style={{ color: 'white', fontSize: '20px', fontWeight: 'bold', marginBottom: '15px', textAlign: 'center' }}>🏆 积分榜</Text>
+
+          <ScrollView scrollY style={{ flex: 1, marginBottom: '20px' }}>
+            {sortedScores.length === 0 ? (
+              <Text style={{ color: '#666', textAlign: 'center', display: 'block', marginTop: '20px' }}>暂无数据</Text>
+            ) : (
+              sortedScores.map(([name, score], idx) => (
+                <View key={name} style={{
+                  display: 'flex', justifyContent: 'space-between', padding: '10px',
+                  borderBottom: '1px solid #333'
+                }}>
+                  <Text style={{ color: idx < 3 ? '#ffd700' : 'white' }}>
+                    {idx + 1}. {name}
+                  </Text>
+                  <Text style={{ color: '#4caf50', fontWeight: 'bold' }}>{score}</Text>
+                </View>
+              ))
+            )}
+          </ScrollView>
+
+          <View style={{ display: 'flex', gap: '10px' }}>
+            <Button onClick={handleCopy} style={{ flex: 1, fontSize: '12px', backgroundColor: '#333', color: 'white' }}>复制</Button>
+            <Button onClick={handlePaste} style={{ flex: 1, fontSize: '12px', backgroundColor: '#333', color: 'white' }}>导入</Button>
+          </View>
+        </View>
+      </View>
+    )
+  }
+
+  // --- Phase Renderers ---
+
   const renderLobby = () => {
-    // 1. Check if user is logged in
     const myPlayer = user && players.find(p => p.user_id === user.id)
-
-    // 2. Check if user is host (first player in list usually)
     const isHost = players.length > 0 && user && players[0].user_id === user.id
-
     const allReady = players.length > 0 && players.every(p => p.is_ready)
-
-    // Determine total slots based on mode (default to 8 if unknown)
     const is5v5 = roomMode === '5v5'
     const totalSlots = is5v5 ? 10 : 8
-    const gridCols = is5v5 ? 'repeat(5, 1fr)' : 'repeat(4, 1fr)'
-
-    // Check if room is full
     const isFull = players.length >= totalSlots
 
     return (
-      <View style={{ minHeight: '100vh', padding: '20px', backgroundColor: '#f5f5f5', display: 'flex', flexDirection: 'column' }}>
-        <View style={{ backgroundColor: 'white', padding: '30px', borderRadius: '15px', marginBottom: '30px', textAlign: 'center', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' }}>
-          <Text style={{ fontSize: '14px', color: '#888', display: 'block', marginBottom: '10px' }}>
-            房间码 ({is5v5 ? '5v5' : '4v4'})
-          </Text>
-          <Text style={{ fontSize: '48px', fontWeight: 'bold', color: '#333', letterSpacing: '5px' }}>{roomCode}</Text>
+      <View style={{ minHeight: '100vh', padding: '20px', backgroundColor: '#121212', display: 'flex', flexDirection: 'column' }}>
+
+        {/* Header */}
+        <View style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+          <View>
+            <Text style={{ fontSize: '12px', color: '#666' }}>ROOM CODE</Text>
+            <Text style={{ fontSize: '32px', fontWeight: 'bold', color: 'white', letterSpacing: '2px' }}>{roomCode}</Text>
+          </View>
+          <View
+            onClick={() => setShowScoreboard(true)}
+            style={{ backgroundColor: '#333', padding: '8px 12px', borderRadius: '8px' }}
+          >
+            <Text style={{ color: '#ffd700', fontSize: '12px', fontWeight: 'bold' }}>🏆 积分榜</Text>
+          </View>
         </View>
 
+        {/* Grid */}
         <View style={{
           display: 'grid',
-          gridTemplateColumns: gridCols,
-          gap: '10px',
+          gridTemplateColumns: is5v5 ? 'repeat(5, 1fr)' : 'repeat(4, 1fr)',
+          gap: '8px',
           marginBottom: '100px'
         }}>
           {players.map(player => (
             <View key={player.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <View style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '20px',
-                backgroundColor: player.is_ready ? '#4caf50' : '#ddd',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '5px',
-                border: '2px solid white',
-                boxShadow: '0 2px 5px rgba(0,0,0,0.1)'
+                width: '44px', height: '44px', borderRadius: '12px',
+                backgroundColor: player.is_ready ? '#00e676' : '#333',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                marginBottom: '6px', border: player.user_id === user?.id ? '2px solid white' : 'none'
               }}>
-                <Text style={{ color: 'white', fontWeight: 'bold', fontSize: '16px' }}>
+                <Text style={{ color: player.is_ready ? '#000' : '#888', fontWeight: 'bold', fontSize: '18px' }}>
                   {player.user?.nickname?.[0] || '?'}
                 </Text>
               </View>
-              <Text style={{ fontSize: '10px', color: '#666', width: '100%', textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <Text style={{ fontSize: '10px', color: '#888', width: '100%', textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {player.user?.nickname || '未知'}
               </Text>
             </View>
           ))}
-          {/* Placeholders */}
           {Array.from({ length: Math.max(0, totalSlots - players.length) }).map((_, i) => (
             <View key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: 0.3 }}>
-              <View style={{ width: '40px', height: '40px', borderRadius: '20px', border: '2px dashed #ccc', marginBottom: '5px' }} />
-              <Text style={{ fontSize: '10px', color: '#999' }}>等待中</Text>
+              <View style={{ width: '44px', height: '44px', borderRadius: '12px', border: '1px dashed #555', marginBottom: '6px' }} />
             </View>
           ))}
         </View>
 
-        {/* Bottom Bar */}
+        {/* Footer */}
         <View style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          width: '100%',
-          padding: '20px',
-          paddingBottom: '40px', // Extra padding for safe area
-          backgroundColor: 'white',
-          boxSizing: 'border-box',
-          boxShadow: '0 -2px 10px rgba(0,0,0,0.05)',
-          zIndex: 100
+          position: 'fixed', bottom: 0, left: 0, width: '100%',
+          padding: '20px', paddingBottom: '40px', backgroundColor: '#1e1e1e',
+          borderTop: '1px solid #333', display: 'flex', flexDirection: 'column', gap: '10px'
         }}>
-          {!myPlayer && !isHost && <Text style={{ textAlign: 'center', display: 'block', color: '#999' }}>正在同步玩家信息...</Text>}
-
           {isHost && (
             <Button
-              style={{
-                backgroundColor: isFull ? '#eee' : 'white',
-                color: isFull ? '#999' : '#666',
-                border: '1px solid #ddd',
-                marginBottom: '10px',
-                borderRadius: '25px',
-                fontSize: '14px'
-              }}
+              style={{ backgroundColor: '#333', color: isFull ? '#666' : 'white', fontSize: '14px', borderRadius: '8px' }}
               onClick={() => addBot(roomId)}
               disabled={isFull}
             >
-              {isFull ? '房间已满' : '+ 添加机器人 (调试)'}
+              {isFull ? '房间已满' : '+ 添加机器人'}
             </Button>
           )}
 
-          {myPlayer ? (
+          {myPlayer && (
             <Button
               style={{
-                backgroundColor: myPlayer.is_ready ? '#9e9e9e' : '#2196f3',
-                color: 'white',
-                marginBottom: '10px',
-                borderRadius: '25px'
+                backgroundColor: myPlayer.is_ready ? '#424242' : '#2979ff',
+                color: 'white', borderRadius: '8px', fontWeight: 'bold'
               }}
               onClick={() => setReady(myPlayer.id, !myPlayer.is_ready)}
             >
               {myPlayer.is_ready ? '取消准备' : '准备'}
             </Button>
-          ) : null}
+          )}
 
-          {isHost ? (
+          {isHost && (
             <Button
               style={{
-                backgroundColor: (allReady && isFull) ? '#4caf50' : '#a5d6a7',
-                color: 'white',
-                borderRadius: '25px'
+                backgroundColor: (allReady && isFull) ? '#00e676' : '#2e3d34',
+                color: (allReady && isFull) ? '#000' : '#666',
+                borderRadius: '8px', fontWeight: 'bold'
               }}
               onClick={async () => {
                 try {
@@ -162,9 +220,9 @@ export default function Room() {
               }}
               disabled={!allReady || !isFull}
             >
-              {!isFull ? '人数不足' : '开始游戏 (房主)'}
+              开始游戏
             </Button>
-          ) : null}
+          )}
         </View>
       </View>
     )
@@ -177,49 +235,73 @@ export default function Room() {
     const teammates = players.filter(p => p.team === myTeam && p.id !== myPlayer?.id)
 
     return (
-      <View style={{ minHeight: '100vh', padding: '20px', backgroundColor: '#333', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: 'white', fontSize: '24px', marginBottom: '40px', fontWeight: 'bold' }}>身份确认</Text>
+      <View style={{ minHeight: '100vh', padding: '20px', backgroundColor: '#000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#888', fontSize: '14px', marginBottom: '20px' }}>CONFIDENTIAL</Text>
 
         <View
           onClick={() => setViewedRole(true)}
           style={{
-            width: '260px',
-            height: '360px',
-            backgroundColor: viewedRole ? (myRole === 'spy' ? '#e53935' : '#1e88e5') : '#424242',
-            borderRadius: '20px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: '40px',
-            transition: 'all 0.3s',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
-            padding: '20px',
-            boxSizing: 'border-box'
+            width: '280px', height: '400px',
+            backgroundColor: viewedRole ? (myRole === 'spy' ? '#d32f2f' : '#1976d2') : '#212121',
+            borderRadius: '24px', display: 'flex', flexDirection: 'column',
+            alignItems: 'center', justifyContent: 'center', marginBottom: '40px',
+            border: '1px solid #333', position: 'relative', overflow: 'hidden'
           }}
         >
           {viewedRole ? (
             <>
-              <Text style={{ color: 'white', fontSize: '40px', fontWeight: 'bold', marginBottom: '20px' }}>
+              <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: '48px', fontWeight: 'bold', marginBottom: '30px' }}>
                 {myRole === 'spy' ? '内鬼' : '特工'}
               </Text>
-              <View style={{ backgroundColor: 'rgba(0,0,0,0.2)', padding: '15px', borderRadius: '10px', width: '100%' }}>
-                <Text style={{ color: 'white', display: 'block', marginBottom: '5px' }}>队伍: {myTeam}队</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: '12px' }}>队友: {teammates.map(p => p.user?.nickname).join(', ')}</Text>
+              <View style={{ width: '80%', backgroundColor: 'rgba(0,0,0,0.3)', padding: '20px', borderRadius: '16px' }}>
+                <Text style={{ color: 'white', display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>TEAM {myTeam}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: '12px', lineHeight: '1.5' }}>
+                  队友: {teammates.map(p => p.user?.nickname).join(', ')}
+                </Text>
               </View>
             </>
           ) : (
-            <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: '18px' }}>点击翻开</Text>
+            <Text style={{ color: '#555', fontSize: '16px', letterSpacing: '2px' }}>TAP TO REVEAL</Text>
           )}
         </View>
 
         {viewedRole && isHost && (
           <Button
-            style={{ width: '80%', backgroundColor: 'white', color: '#333', borderRadius: '25px' }}
+            style={{ width: '80%', backgroundColor: 'white', color: 'black', borderRadius: '30px', fontWeight: 'bold' }}
             onClick={() => nextPhase(roomId, 'discussion')}
           >
-            进入讨论
+            开始对局
           </Button>
+        )}
+      </View>
+    )
+  }
+
+  const renderDiscussion = () => {
+    const isHost = players.length > 0 && players[0].user_id === user?.id
+
+    return (
+      <View style={{ minHeight: '100vh', padding: '20px', backgroundColor: '#121212', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: 'white', fontSize: '24px', fontWeight: 'bold', marginBottom: '10px' }}>比赛进行中</Text>
+        <Text style={{ color: '#666', fontSize: '14px', marginBottom: '60px' }}>请在比赛结束后由房主判定胜负</Text>
+
+        {isHost ? (
+          <View style={{ width: '100%', gap: '20px', display: 'flex', flexDirection: 'column' }}>
+            <Button
+              style={{ backgroundColor: '#1976d2', color: 'white', padding: '20px', height: 'auto' }}
+              onClick={() => setMatchResult(roomId, 'A')}
+            >
+              A 队获胜
+            </Button>
+            <Button
+              style={{ backgroundColor: '#d32f2f', color: 'white', padding: '20px', height: 'auto' }}
+              onClick={() => setMatchResult(roomId, 'B')}
+            >
+              B 队获胜
+            </Button>
+          </View>
+        ) : (
+          <Text style={{ color: '#444' }}>等待房主确认比赛结果...</Text>
         )}
       </View>
     )
@@ -229,22 +311,57 @@ export default function Room() {
     const isHost = players.length > 0 && players[0].user_id === user?.id
     const myPlayer = players.find(p => p.user_id === user?.id)
     const myTeam = myPlayer?.team
-    const targetPlayers = players.filter(p => p.team === myTeam)
+
+    // Determine Winning Team
+    const winningTeam = gameState?.match_winner
+    const isWinner = myTeam === winningTeam
+    const losingTeam = winningTeam === 'A' ? 'B' : 'A'
+
+    // Only losing team members can vote, and they vote for their own team members
+    const targetPlayers = players.filter(p => p.team === losingTeam)
 
     // Check if I have voted
     const hasVoted = votes.some(v => v.voter_id === myPlayer?.id)
 
-    // Count votes for display
+    // Vote counts (for visual feedback if needed, usually hidden until reveal)
     const voteCounts = {}
     votes.forEach(v => {
       voteCounts[v.target_id] = (voteCounts[v.target_id] || 0) + 1
     })
 
+    if (isWinner) {
+      return (
+        <View style={{ minHeight: '100vh', backgroundColor: '#121212', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
+          <Text style={{ fontSize: '40px', marginBottom: '20px' }}>🎉</Text>
+          <Text style={{ color: '#00e676', fontSize: '24px', fontWeight: 'bold', marginBottom: '10px' }}>胜利!</Text>
+          <Text style={{ color: '#666' }}>等待败方 ({losingTeam}队) 揪出内鬼...</Text>
+          {isHost && (
+            <Button
+              style={{ marginTop: '50px', backgroundColor: '#333', color: 'white', fontSize: '14px' }}
+              onClick={async () => {
+                if (isRevealing) return
+                setIsRevealing(true)
+                try {
+                  await revealResults(roomId)
+                } catch (e) {
+                  setIsRevealing(false)
+                  Taro.showToast({ title: '公布失败', icon: 'none' })
+                }
+              }}
+              disabled={isRevealing}
+            >
+              {isRevealing ? '处理中...' : '强制公布结果 (房主)'}
+            </Button>
+          )}
+        </View>
+      )
+    }
+
     return (
-      <View style={{ minHeight: '100vh', padding: '20px', backgroundColor: '#f5f5f5' }}>
-        <View style={{ marginBottom: '30px', textAlign: 'center' }}>
-          <Text style={{ fontSize: '24px', fontWeight: 'bold', display: 'block', color: '#333' }}>投票阶段</Text>
-          <Text style={{ color: '#666', fontSize: '14px' }}>找出你队伍中的内鬼</Text>
+      <View style={{ minHeight: '100vh', padding: '20px', backgroundColor: '#121212' }}>
+        <View style={{ marginBottom: '30px', textAlign: 'center', marginTop: '40px' }}>
+          <Text style={{ fontSize: '24px', fontWeight: 'bold', display: 'block', color: '#ff5252' }}>比赛失败</Text>
+          <Text style={{ color: '#888', fontSize: '14px', marginTop: '10px' }}>请找出潜伏在队伍中的内鬼</Text>
         </View>
 
         <View style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', paddingBottom: '100px' }}>
@@ -257,59 +374,33 @@ export default function Room() {
                 key={p.id}
                 onClick={() => !hasVoted && setSelectedVoteId(p.id)}
                 style={{
-                  backgroundColor: isSelected ? '#ffebee' : 'white',
-                  border: isSelected ? '2px solid #e53935' : '2px solid transparent',
-                  borderRadius: '15px',
-                  padding: '20px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  boxShadow: '0 2px 5px rgba(0,0,0,0.05)',
-                  opacity: hasVoted && !isSelected ? 0.6 : 1,
-                  position: 'relative'
+                  backgroundColor: isSelected ? 'rgba(211, 47, 47, 0.2)' : '#1e1e1e',
+                  border: isSelected ? '2px solid #ff5252' : '2px solid transparent',
+                  borderRadius: '16px', padding: '20px',
+                  display: 'flex', flexDirection: 'column', alignItems: 'center',
+                  opacity: hasVoted && !isSelected ? 0.5 : 1
                 }}
               >
-                <View style={{ width: '50px', height: '50px', backgroundColor: '#eee', borderRadius: '25px', marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontSize: '20px', color: '#666' }}>{p.user?.nickname?.[0]}</Text>
+                <View style={{
+                  width: '50px', height: '50px', backgroundColor: '#333', borderRadius: '25px',
+                  marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center'
+                }}>
+                  <Text style={{ fontSize: '20px', color: '#fff' }}>{p.user?.nickname?.[0]}</Text>
                 </View>
-                <Text style={{ fontSize: '14px', color: '#333' }}>{p.user?.nickname}</Text>
-
-                {/* Show vote count if has voted */}
-                {hasVoted && voteCount > 0 && (
-                  <View style={{
-                    position: 'absolute',
-                    top: '10px',
-                    right: '10px',
-                    backgroundColor: '#e53935',
-                    color: 'white',
-                    width: '24px',
-                    height: '24px',
-                    borderRadius: '12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '12px',
-                    fontWeight: 'bold'
-                  }}>
-                    {voteCount}
-                  </View>
-                )}
+                <Text style={{ fontSize: '14px', color: '#fff' }}>{p.user?.nickname}</Text>
+                {/* Show own vote marker if voted */}
+                {hasVoted && isSelected && <Text style={{ color: '#ff5252', fontSize: '10px', marginTop: '5px' }}>已投</Text>}
               </View>
             )
           })}
         </View>
 
-        <View style={{ position: 'fixed', bottom: 0, left: 0, width: '100%', padding: '20px', backgroundColor: 'white', boxSizing: 'border-box', boxShadow: '0 -2px 10px rgba(0,0,0,0.05)' }}>
+        <View style={{ position: 'fixed', bottom: 0, left: 0, width: '100%', padding: '20px', backgroundColor: '#1e1e1e', boxSizing: 'border-box' }}>
           {hasVoted ? (
-            <Button
-              style={{ backgroundColor: '#e0e0e0', color: '#999', borderRadius: '25px', marginBottom: '10px' }}
-              disabled={true}
-            >
-              已投票，等待结果
-            </Button>
+            <Button style={{ backgroundColor: '#333', color: '#888' }} disabled>等待结果...</Button>
           ) : (
             <Button
-              style={{ backgroundColor: selectedVoteId ? '#e53935' : '#e0e0e0', color: 'white', borderRadius: '25px', marginBottom: '10px' }}
+              style={{ backgroundColor: selectedVoteId ? '#d32f2f' : '#333', color: 'white' }}
               disabled={!selectedVoteId}
               onClick={async () => {
                 if (myPlayer && selectedVoteId) {
@@ -328,10 +419,20 @@ export default function Room() {
 
           {isHost && (
             <Button
-              style={{ backgroundColor: '#fff', color: '#666', border: '1px solid #ddd', borderRadius: '25px' }}
-              onClick={() => revealResults(roomId)}
+              style={{ marginTop: '10px', backgroundColor: 'transparent', color: '#666', border: '1px solid #333' }}
+              onClick={async () => {
+                if (isRevealing) return
+                setIsRevealing(true)
+                try {
+                  await revealResults(roomId)
+                } catch (e) {
+                  setIsRevealing(false)
+                  Taro.showToast({ title: '公布失败', icon: 'none' })
+                }
+              }}
+              disabled={isRevealing}
             >
-              公布结果 (房主)
+              {isRevealing ? '处理中...' : '公布结果 (房主)'}
             </Button>
           )}
         </View>
@@ -340,14 +441,11 @@ export default function Room() {
   }
 
   const renderReveal = () => {
-    // Check if user is host
     const isHost = players.length > 0 && players[0].user_id === user?.id
-
-    // Group players by team
+    const winningTeam = gameState?.match_winner
     const teamA = players.filter(p => p.team === 'A')
     const teamB = players.filter(p => p.team === 'B')
 
-    // Calculate votes received per player
     const votesReceived = {}
     votes.forEach(v => {
       votesReceived[v.target_id] = (votesReceived[v.target_id] || 0) + 1
@@ -355,49 +453,57 @@ export default function Room() {
 
     const renderPlayerRow = (p) => {
       const voteCount = votesReceived[p.id] || 0
+      const isSpy = p.role === 'spy'
+      const isWinner = p.team === winningTeam
+
+      // Determine individual outcome (simplified visual, not exact calculation here)
+      // We rely on Scoreboard for exact score changes, here we just show roles/votes.
+
       return (
-        <View key={p.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '8px', marginBottom: '8px', alignItems: 'center' }}>
+        <View key={p.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px', backgroundColor: '#1e1e1e', borderRadius: '8px', marginBottom: '8px', alignItems: 'center' }}>
           <View style={{ display: 'flex', alignItems: 'center' }}>
             <Text style={{ fontSize: '14px', color: 'white', fontWeight: 'bold', marginRight: '10px' }}>{p.user?.nickname}</Text>
             {voteCount > 0 && (
-              <View style={{ backgroundColor: '#e53935', borderRadius: '10px', padding: '2px 8px' }}>
-                <Text style={{ color: 'white', fontSize: '10px', fontWeight: 'bold' }}>{voteCount}票</Text>
+              <View style={{ backgroundColor: '#d32f2f', borderRadius: '4px', padding: '2px 6px', marginLeft: '5px' }}>
+                <Text style={{ color: 'white', fontSize: '10px' }}>{voteCount}票</Text>
               </View>
             )}
           </View>
-          <Text style={{ fontSize: '14px', fontWeight: 'bold', color: p.role === 'spy' ? '#ff5252' : '#448aff' }}>
-            {p.role === 'spy' ? '内鬼' : '特工'}
-          </Text>
+          <View style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Text style={{ fontSize: '12px', fontWeight: 'bold', color: isSpy ? '#ff5252' : '#2979ff' }}>
+              {isSpy ? '内鬼' : '特工'}
+            </Text>
+          </View>
         </View>
       )
     }
 
     return (
-      <View style={{ minHeight: '100vh', padding: '20px', backgroundColor: '#333', paddingBottom: '100px' }}>
-        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: 'white', marginTop: '20px', marginBottom: '30px', textAlign: 'center' }}>结果揭晓</Text>
+      <View style={{ minHeight: '100vh', padding: '20px', backgroundColor: '#121212', paddingBottom: '100px' }}>
+        <View style={{ textAlign: 'center', margin: '20px 0' }}>
+          <Text style={{ color: '#ffd700', fontSize: '16px', letterSpacing: '2px' }}>WINNER</Text>
+          <Text style={{ color: 'white', fontSize: '32px', fontWeight: 'bold' }}>TEAM {winningTeam}</Text>
+        </View>
 
-        <View style={{ marginBottom: '30px' }}>
-          <View style={{ flexDirection: 'row', display: 'flex', alignItems: 'center', marginBottom: '10px' }}>
-            <View style={{ width: '4px', height: '16px', backgroundColor: '#448aff', marginRight: '8px' }}></View>
-            <Text style={{ color: 'white', fontSize: '16px', fontWeight: 'bold' }}>A 队</Text>
-          </View>
-          {teamA.map(renderPlayerRow)}
-          {teamA.length === 0 && <Text style={{ color: '#666', fontSize: '12px' }}>无玩家</Text>}
+        {/* Scoreboard Trigger */}
+        <View onClick={() => setShowScoreboard(true)} style={{ backgroundColor: '#333', padding: '10px', borderRadius: '8px', marginBottom: '30px', alignItems: 'center', display: 'flex', justifyContent: 'center' }}>
+          <Text style={{ color: '#ffd700' }}>查看最新积分榜 &gt;</Text>
         </View>
 
         <View style={{ marginBottom: '30px' }}>
-          <View style={{ flexDirection: 'row', display: 'flex', alignItems: 'center', marginBottom: '10px' }}>
-            <View style={{ width: '4px', height: '16px', backgroundColor: '#ff5252', marginRight: '8px' }}></View>
-            <Text style={{ color: 'white', fontSize: '16px', fontWeight: 'bold' }}>B 队</Text>
-          </View>
+          <Text style={{ color: '#888', marginBottom: '10px', display: 'block' }}>A 队</Text>
+          {teamA.map(renderPlayerRow)}
+        </View>
+
+        <View style={{ marginBottom: '30px' }}>
+          <Text style={{ color: '#888', marginBottom: '10px', display: 'block' }}>B 队</Text>
           {teamB.map(renderPlayerRow)}
-          {teamB.length === 0 && <Text style={{ color: '#666', fontSize: '12px' }}>无玩家</Text>}
         </View>
 
         <View style={{ marginTop: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px' }}>
           {isHost ? (
             <Button
-              style={{ width: '200px', backgroundColor: '#4caf50', color: 'white', borderRadius: '25px', fontWeight: 'bold', marginBottom: '15px' }}
+              style={{ width: '200px', backgroundColor: '#00e676', color: '#000', borderRadius: '25px', fontWeight: 'bold', marginBottom: '15px' }}
               onClick={async () => {
                 try {
                   await resetGame(roomId)
@@ -409,16 +515,13 @@ export default function Room() {
               再来一局
             </Button>
           ) : (
-            <Button
-              style={{ width: '220px', backgroundColor: 'rgba(255,255,255,0.1)', color: '#999', borderRadius: '25px', marginBottom: '15px' }}
-              disabled={true}
-            >
+            <Button style={{ width: '220px', backgroundColor: '#333', color: '#888', borderRadius: '25px' }} disabled>
               等待房主开始下一局...
             </Button>
           )}
 
           <Button
-            style={{ width: '150px', backgroundColor: 'transparent', color: 'rgba(255,255,255,0.5)', fontSize: '14px' }}
+            style={{ width: '150px', backgroundColor: 'transparent', color: '#666', fontSize: '14px' }}
             onClick={() => Taro.reLaunch({ url: '/pages/index/index' })}
           >
             返回首页
@@ -428,13 +531,15 @@ export default function Room() {
     )
   }
 
-  if (!user || !gameState) return <View style={{ padding: '40px', textAlign: 'center', color: '#999' }}>加载中...</View>
+  if (!user || !gameState) return <View style={{ height: '100vh', backgroundColor: '#121212', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#666' }}>加载中...</Text></View>
 
   return (
-    <View>
+    <View style={{ backgroundColor: '#121212', minHeight: '100vh' }}>
+      <ScoreboardModal />
       {gameState.phase === 'lobby' && renderLobby()}
       {gameState.phase === 'role_assignment' && renderRoleAssignment()}
-      {(gameState.phase === 'discussion' || gameState.phase === 'voting') && renderVoting()}
+      {gameState.phase === 'discussion' && renderDiscussion()}
+      {gameState.phase === 'voting' && renderVoting()}
       {(gameState.phase === 'reveal' || gameState.phase === 'result') && renderReveal()}
     </View>
   )

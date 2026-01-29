@@ -103,7 +103,8 @@ export const createRoom = async (mode: '4v4' | '5v5', nickname: string) => {
       mode,
       host_id: userId,
       current_phase: 'lobby',
-      created_at: db.serverDate()
+      created_at: db.serverDate(),
+      scores: {} // Initialize scores
     }
     const roomRes = await db.collection('rooms').add({ data: newRoom })
     const roomId = roomRes._id
@@ -269,6 +270,9 @@ export const subscribeToRoom = (roomId: string) => {
         // Ensure we don't overwrite with undefined if field is missing temporarily
         const mode = (room.mode as '4v4' | '5v5') || useGameStore.getState().roomMode
         useGameStore.getState().setRoom(room._id, room.room_code, mode)
+        if (room.scores) {
+          useGameStore.getState().setScores(room.scores)
+        }
       }
     },
     onError: (err) => console.error('Room Watch Error', err)

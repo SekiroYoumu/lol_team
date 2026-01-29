@@ -31,6 +31,7 @@ export interface GameState {
   phase: 'lobby' | 'role_assignment' | 'discussion' | 'voting' | 'reveal' | 'result'
   timer_seconds: number
   is_active: boolean
+  match_winner?: 'A' | 'B' | null
 }
 
 export interface RoomInfo {
@@ -48,6 +49,7 @@ interface GameStore {
   votes: Vote[]
   gameState: GameState | null
   myRole: 'good' | 'spy' | 'none' | null
+  scores: Record<string, number>
 
   setUser: (user: User) => void
   setRoom: (roomId: string, roomCode: string, mode?: '4v4' | '5v5') => void
@@ -55,6 +57,7 @@ interface GameStore {
   setVotes: (votes: Vote[]) => void
   setGameState: (gameState: GameState) => void
   setMyRole: (role: 'good' | 'spy' | 'none') => void
+  setScores: (scores: Record<string, number>) => void
   resetGame: () => void
 }
 
@@ -67,6 +70,7 @@ export const useGameStore = create<GameStore>((set) => ({
   votes: [],
   gameState: null,
   myRole: null,
+  scores: {},
 
   setUser: (user) => set({ user }),
   setRoom: (roomId, roomCode, mode) => set({ roomId, roomCode, roomMode: mode || null }),
@@ -74,6 +78,7 @@ export const useGameStore = create<GameStore>((set) => ({
   setVotes: (votes) => set({ votes }),
   setGameState: (gameState) => set({ gameState }),
   setMyRole: (role) => set({ myRole: role }),
+  setScores: (scores) => set({ scores }),
   resetGame: () => set({
     roomCode: null,
     roomId: null,
@@ -81,6 +86,7 @@ export const useGameStore = create<GameStore>((set) => ({
     players: [],
     votes: [],
     gameState: null,
-    myRole: null
+    myRole: null,
+    scores: {}
   })
 }))
