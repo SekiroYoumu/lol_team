@@ -1,0 +1,50 @@
+{
+  "voxel_size_um": 0.07,
+  "tiff_axis_order": "z_y_x",
+  "puma_axis_order": "x_y_z",
+  "through_plane_axis": "z",
+  "side_bc": "symmetric",
+  "fill_unassigned_as_void": false,
+  "input_dir": "input",
+  "results_dir": "results",
+  "labels": {
+    "CAM": 1,
+    "SE-rich": 2,
+    "Void/carbon-rich": 3
+  },
+  "conductivity": {
+    "1": 1e-6,
+    "2": 1.0,
+    "3": 1e-6
+  },
+  "samples": {
+    "WM": {
+      "name": "WM-LPSCB",
+      "masks": {
+        "CAM": "wm-am.tiff",
+        "SE-rich": "wm-se.tiff",
+        "Void/carbon-rich": "wm-void.tiff"
+      }
+    },
+    "PFDT": {
+      "name": "PFDT@LPSCB",
+      "masks": {
+        "CAM": "pfdt-am.tiff",
+        "SE-rich": "pfdt-se.tiff",
+        "Void/carbon-rich": "pfdt-void.tiff"
+      }
+    }
+  },
+  "subvolume_um": [20.0, 20.0, 20.0],
+  "stride_um": [10.0, 10.0, 10.0],
+  "field_output": "all",
+  "field_dtype": "float32",
+  "smoke_test_um": [5.0, 5.0, 5.0],
+  "smoke_test_voxels": null,
+  "solver": {
+    "solver_type": "cg",
+    "tolerance": 1e-5,
+    "maxiter": 10000,
+    "display_iter": false
+  }
+}

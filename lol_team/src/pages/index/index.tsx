@@ -12,52 +12,59 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     padding: '24px',
-    backgroundColor: '#f3f4f6'
+    backgroundColor: '#121212'
   },
   header: {
     marginBottom: '40px',
     textAlign: 'center' as const
   },
   title: {
-    fontSize: '36px',
+    fontSize: '48px',
     fontWeight: 'bold',
-    color: '#2563eb',
+    color: '#00e676', // Neon Green
     display: 'block',
-    marginBottom: '8px'
+    marginBottom: '8px',
+    textShadow: '0 0 10px rgba(0, 230, 118, 0.5)',
+    letterSpacing: '2px'
   },
   subtitle: {
-    fontSize: '14px',
-    color: '#6b7280'
+    fontSize: '16px',
+    color: '#888',
+    letterSpacing: '4px',
+    textTransform: 'uppercase' as const
   },
   card: {
     width: '100%',
     maxWidth: '320px',
-    backgroundColor: 'white',
-    borderRadius: '12px',
-    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-    padding: '24px'
+    backgroundColor: '#1e1e1e',
+    borderRadius: '24px',
+    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5)',
+    padding: '30px',
+    border: '1px solid #333'
   },
   section: {
-    marginTop: '16px',
-    paddingTop: '16px',
-    borderTop: '1px solid #f3f4f6'
+    marginTop: '24px',
+    paddingTop: '24px',
+    borderTop: '1px solid #333'
   },
   label: {
-    fontSize: '14px',
-    fontWeight: 500,
-    color: '#374151',
-    marginBottom: '8px',
-    display: 'block'
+    fontSize: '12px',
+    fontWeight: 'bold',
+    color: '#666',
+    marginBottom: '10px',
+    display: 'block',
+    letterSpacing: '1px'
   },
   input: {
     width: '100%',
-    backgroundColor: '#f9fafb',
-    border: '1px solid #e5e7eb',
-    borderRadius: '8px',
+    backgroundColor: '#2d2d2d',
+    border: '1px solid #444',
+    borderRadius: '12px',
     padding: '12px',
     fontSize: '16px',
+    color: 'white',
     boxSizing: 'border-box' as const,
-    height: '48px' // Fixed height for input
+    height: '50px' // Fixed height for input
   },
   buttonGroup: {
     display: 'grid',
@@ -65,36 +72,44 @@ const styles = {
     gap: '16px'
   },
   btnBlue: {
-    backgroundColor: '#2563eb',
+    backgroundColor: '#2979ff',
     color: 'white',
     width: '100%',
-    borderRadius: '8px',
+    borderRadius: '12px',
     fontSize: '16px',
-    margin: 0
+    margin: 0,
+    fontWeight: 'bold',
+    border: 'none',
+    boxShadow: '0 4px 10px rgba(41, 121, 255, 0.3)'
   },
   btnIndigo: {
-    backgroundColor: '#4f46e5',
+    backgroundColor: '#d32f2f',
     color: 'white',
     width: '100%',
-    borderRadius: '8px',
+    borderRadius: '12px',
     fontSize: '16px',
-    margin: 0
+    margin: 0,
+    fontWeight: 'bold',
+    border: 'none',
+    boxShadow: '0 4px 10px rgba(211, 47, 47, 0.3)'
   },
   btnGreen: {
-    backgroundColor: '#22c55e',
-    color: 'white',
+    backgroundColor: '#00e676',
+    color: '#000',
     width: '80px',
-    borderRadius: '8px',
+    borderRadius: '12px',
     fontSize: '16px',
     margin: 0,
     padding: 0,
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center'
+    justifyContent: 'center',
+    fontWeight: 'bold',
+    boxShadow: '0 4px 10px rgba(0, 230, 118, 0.3)'
   },
   joinRow: {
     display: 'flex',
-    gap: '8px'
+    gap: '10px'
   }
 }
 
@@ -150,6 +165,7 @@ export default function Index() {
           <Input
             style={styles.input}
             placeholder='请输入昵称'
+            placeholderStyle='color: #666'
             value={nickname}
             onInput={(e) => setNickname(e.detail.value)}
           />
@@ -181,6 +197,7 @@ export default function Index() {
             <Input
               style={{ ...styles.input, flex: 1 }}
               placeholder='房间码'
+              placeholderStyle='color: #666'
               type='number'
               value={roomCode}
               onInput={(e) => setRoomCode(e.detail.value)}

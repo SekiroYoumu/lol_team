@@ -113,8 +113,141 @@ export const nextPhase = async (roomId: string, nextPhase: string) => {
   }
 }
 
+export const setMatchResult = async (roomId: string, winner: 'A' | 'B') => {
+  const db = Taro.cloud.database()
+  const { data: states } = await db.collection('game_states').where({ room_id: roomId }).get()
+  if (states.length > 0) {
+    await db.collection('game_states').doc(states[0]._id).update({
+      data: {
+        match_winner: winner,
+        phase: 'voting',
+        timer_seconds: 60
+      }
+    })
+  }
+}
+
 export const revealResults = async (roomId: string) => {
-  await nextPhase(roomId, 'reveal')
+  const db = Taro.cloud.database()
+  const _ = db.command
+
+  try {
+    // 1. Fetch Context
+    const { data: states } = await db.collection('game_states').where({ room_id: roomId }).get()
+    
+    // Prevent double execution by checking if phase is already 'reveal'
+    if (states.length > 0 && states[0].phase === 'reveal') {
+        console.log('Results already revealed, skipping calculation.')
+        return
+    }
+
+    const matchWinner = states[0]?.match_winner
+
+    // If no match winner set (legacy or error), just skip scoring or treat as draw? 
+    // We proceed only if match_winner exists.
+    if (matchWinner) {
+        const { data: players } = await db.collection('players').where({ room_id: roomId }).get()
+        const { data: votes } = await db.collection('votes').where({ room_id: roomId }).get()
+        const { data: rooms } = await db.collection('rooms').doc(roomId).get()
+        
+        // Get Nicknames
+        const userIds = [...new Set(players.map(p => p.user_id))]
+        const { data: users } = await db.collection('users').where({ uid: _.in(userIds) }).get()
+        const userMap = {} // uid -> nickname
+        users.forEach(u => userMap[u.uid] = u.nickname)
+
+        // Initialize Scores
+        const scores = rooms.scores || {}
+        
+        // Helper
+        const updateScore = (uid, delta) => {
+            const nickname = userMap[uid]
+            if (nickname) {
+                scores[nickname] = (scores[nickname] || 0) + delta
+            }
+        }
+
+        // Logic
+        const winningTeamPlayers = players.filter(p => p.team === matchWinner)
+        const losingTeamPlayers = players.filter(p => p.team !== matchWinner) // Assuming only A and B
+        
+        // 1. Winning Team Logic
+        winningTeamPlayers.forEach(p => {
+            if (p.role === 'good') updateScore(p.user_id, 1)
+            else if (p.role === 'spy') updateScore(p.user_id, -1)
+        })
+
+        // 2. Losing Team Logic
+        // Find Spy
+        const spy = losingTeamPlayers.find(p => p.role === 'spy')
+        if (spy) {
+            // Count votes against spy from CIVILIANS (Good)
+            // Note: Who can vote? The prompt says "Losing team 4 people vote".
+            // We need to check if the VOTER was a civilian.
+            // But wait, "Losing team 4 people vote". 
+            // Does it mean only losing team votes count? Or only they can vote?
+            // Assuming only they vote. Even if others voted, we only count valid votes?
+            // "Losing team 4 people... vote... Civilian task is to catch spy".
+            // So we only care about votes cast by losing team civilians.
+            
+            let votesForSpy = 0
+            
+            // Map votes to voters
+            const votesFromCivilians = votes.filter(v => {
+                const voter = losingTeamPlayers.find(p => p.user_id === v.voter_id)
+                return voter && voter.role === 'good'
+            })
+            
+            votesFromCivilians.forEach(v => {
+                const target = players.find(p => p.user_id === v.target_id) // Target could be anyone? Usually target is within team.
+                if (target && target.role === 'spy') {
+                    votesForSpy++
+                }
+            })
+
+            if (votesForSpy >= 2) {
+                // Spy Found
+                updateScore(spy.user_id, -1) // Spy Lose
+                
+                // Civilians: Voted Correct -> Win (+1), Wrong -> Lose (-1)
+                losingTeamPlayers.filter(p => p.role === 'good').forEach(p => {
+                    const myVote = votes.find(v => v.voter_id === p.user_id)
+                    const target = players.find(tgt => tgt.user_id === myVote?.target_id)
+                    if (target && target.role === 'spy') {
+                        updateScore(p.user_id, 1)
+                    } else {
+                        updateScore(p.user_id, -1)
+                    }
+                })
+
+            } else {
+                // Spy Win
+                updateScore(spy.user_id, 1)
+                // All Civilians Lose
+                losingTeamPlayers.filter(p => p.role === 'good').forEach(p => {
+                    updateScore(p.user_id, -1)
+                })
+            }
+        }
+        
+        // Update DB
+        await db.collection('rooms').doc(roomId).update({
+            data: { scores }
+        })
+    }
+
+    await nextPhase(roomId, 'reveal')
+  } catch (err) {
+    console.error('Reveal Error', err)
+    throw err
+  }
+}
+
+export const importScores = async (roomId: string, scores: Record<string, number>) => {
+    const db = Taro.cloud.database()
+    await db.collection('rooms').doc(roomId).update({
+        data: { scores }
+    })
 }
 
 export const resetGame = async (roomId: string) => {
@@ -125,7 +258,11 @@ export const resetGame = async (roomId: string) => {
     const { data: states } = await db.collection('game_states').where({ room_id: roomId }).get()
     if (states.length > 0) {
       await db.collection('game_states').doc(states[0]._id).update({
-        data: { phase: 'lobby', timer_seconds: 0 }
+        data: { 
+            phase: 'lobby', 
+            timer_seconds: 0,
+            match_winner: null // Clear winner
+        }
       })
     }
 
