@@ -334,7 +334,6 @@ def compute_transport(label_zyx: np.ndarray, cfg: dict[str, Any], prefer_electri
         "side_bc": normalize_side_bc(cfg.get("side_bc", "symmetric")),
         "solver_type": solver_cfg.get("solver_type", "cg"),
         "tolerance": solver_cfg.get("tolerance", 1e-5),
-        "tol": solver_cfg.get("tolerance", 1e-5),
         "maxiter": solver_cfg.get("maxiter", 10000),
         "display_iter": solver_cfg.get("display_iter", False),
     }

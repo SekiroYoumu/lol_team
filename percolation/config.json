@@ -39,6 +39,7 @@
   "stride_um": [10.0, 10.0, 10.0],
   "field_output": "all",
   "field_dtype": "float32",
+  "workers": 8,
   "smoke_test_um": [5.0, 5.0, 5.0],
   "smoke_test_voxels": null,
   "solver": {

@@ -1,6 +1,14 @@
 from __future__ import annotations
 
 import argparse
+import os
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import json
 import math
 import time
@@ -28,6 +36,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--config", default="config.json")
     parser.add_argument("--sample", choices=["WM", "PFDT"], help="Run only one sample.")
     parser.add_argument("--continue-on-error", action="store_true", default=True)
+    parser.add_argument("--workers", type=int, help="Number of parallel worker processes. Default: config workers or 1.")
     return parser.parse_args()
 
 
@@ -64,6 +73,46 @@ def save_subvolume_fields(cfg: dict, sample_key: str, subvolume_id: str, result:
     save_flux_slice_png(flux_mag, out_dir / "flux_magnitude_center_slice.png", f"{subvolume_id} flux magnitude", direction)
 
 
+def run_subvolume_task(cfg: dict, sample_key: str, label_path: str, row_dict: dict, task_index: int, total: int) -> dict:
+    label = read_volume_as_zyx(Path(label_path), "z_y_x")
+    row = pd.Series(row_dict)
+    block = crop_from_row(label, row)
+    start = time.perf_counter()
+    mem_before = current_memory_mb()
+    result_row = dict(row_dict)
+    try:
+        result = compute_transport(block, cfg, prefer_electrical=True)
+        save_subvolume_fields(cfg, sample_key, str(row.subvolume_id), result)
+        result_row.update(
+            {
+                "keff_norm": result["keff_norm"],
+                "solver_type": result["solver_name"],
+                "direction": cfg["through_plane_axis"],
+                "side_bc": cfg.get("side_bc", "symmetric"),
+                "runtime_s": result.get("runtime_s", time.perf_counter() - start),
+                "memory_mb": current_memory_mb(),
+                "status": "ok",
+                "error": "",
+                "task_index": task_index,
+            }
+        )
+    except Exception as exc:
+        result_row.update(
+            {
+                "keff_norm": math.nan,
+                "solver_type": "",
+                "direction": cfg["through_plane_axis"],
+                "side_bc": cfg.get("side_bc", "symmetric"),
+                "runtime_s": time.perf_counter() - start,
+                "memory_mb": mem_before,
+                "status": "error",
+                "error": f"{type(exc).__name__}: {exc}",
+                "task_index": task_index,
+            }
+        )
+    return result_row
+
+
 def run_one_sample(cfg: dict, sample_key: str) -> None:
     out_dir = sample_results_dir(cfg, sample_key)
     label_path = out_dir / "label_zyx.tif"
@@ -76,47 +125,49 @@ def run_one_sample(cfg: dict, sample_key: str) -> None:
     label = read_volume_as_zyx(label_path, "z_y_x")
     subvolumes = pd.read_csv(subvol_path)
     rows = []
-    print(f"\n[{sample_key}] running {len(subvolumes)} sub-volumes with direction={cfg['through_plane_axis']}")
+    workers = int(cfg.get("workers", 1))
+    print(
+        f"\n[{sample_key}] running {len(subvolumes)} sub-volumes with direction={cfg['through_plane_axis']}, "
+        f"workers={workers}",
+        flush=True,
+    )
 
-    for i, row in subvolumes.iterrows():
-        block = crop_from_row(label, row)
-        start = time.perf_counter()
-        mem_before = current_memory_mb()
-        result_row = row.to_dict()
-        try:
-            result = compute_transport(block, cfg, prefer_electrical=True)
-            save_subvolume_fields(cfg, sample_key, str(row.subvolume_id), result)
-            result_row.update(
-                {
-                    "keff_norm": result["keff_norm"],
-                    "solver_type": result["solver_name"],
-                    "direction": cfg["through_plane_axis"],
-                    "side_bc": cfg.get("side_bc", "symmetric"),
-                    "runtime_s": result.get("runtime_s", time.perf_counter() - start),
-                    "memory_mb": current_memory_mb(),
-                    "status": "ok",
-                    "error": "",
-                }
-            )
-            print(f"  {i + 1:4d}/{len(subvolumes)} {row.subvolume_id}: keff_norm={result['keff_norm']:.8g}")
-        except Exception as exc:
-            result_row.update(
-                {
-                    "keff_norm": math.nan,
-                    "solver_type": "",
-                    "direction": cfg["through_plane_axis"],
-                    "side_bc": cfg.get("side_bc", "symmetric"),
-                    "runtime_s": time.perf_counter() - start,
-                    "memory_mb": mem_before,
-                    "status": "error",
-                    "error": f"{type(exc).__name__}: {exc}",
-                }
-            )
-            print(f"  {i + 1:4d}/{len(subvolumes)} {row.subvolume_id}: ERROR {result_row['error']}")
-            print("  PuMA conductivity/workspace functions:", ", ".join(available_pumapy_functions()))
-            if not cfg.get("continue_on_error", True):
-                raise
-        rows.append(result_row)
+    if workers <= 1:
+        for i, row in subvolumes.iterrows():
+            result_row = run_subvolume_task(cfg, sample_key, str(label_path), row.to_dict(), i, len(subvolumes))
+            rows.append(result_row)
+            if result_row["status"] == "ok":
+                print(f"  {i + 1:4d}/{len(subvolumes)} {row.subvolume_id}: keff_norm={result_row['keff_norm']:.8g}", flush=True)
+            else:
+                print(f"  {i + 1:4d}/{len(subvolumes)} {row.subvolume_id}: ERROR {result_row['error']}", flush=True)
+                print("  PuMA conductivity/workspace functions:", ", ".join(available_pumapy_functions()), flush=True)
+                if not cfg.get("continue_on_error", True):
+                    raise RuntimeError(result_row["error"])
+    else:
+        futures = []
+        with ProcessPoolExecutor(max_workers=workers) as executor:
+            for i, row in subvolumes.iterrows():
+                futures.append(
+                    executor.submit(run_subvolume_task, cfg, sample_key, str(label_path), row.to_dict(), i, len(subvolumes))
+                )
+            completed = 0
+            for future in as_completed(futures):
+                result_row = future.result()
+                rows.append(result_row)
+                completed += 1
+                subvolume_id = result_row["subvolume_id"]
+                if result_row["status"] == "ok":
+                    print(
+                        f"  {completed:4d}/{len(subvolumes)} {subvolume_id}: "
+                        f"keff_norm={result_row['keff_norm']:.8g}, runtime_s={result_row['runtime_s']:.1f}",
+                        flush=True,
+                    )
+                else:
+                    print(f"  {completed:4d}/{len(subvolumes)} {subvolume_id}: ERROR {result_row['error']}", flush=True)
+                    if not cfg.get("continue_on_error", True):
+                        raise RuntimeError(result_row["error"])
+
+    rows = sorted(rows, key=lambda row: int(row.get("task_index", 0)))
 
     results_path = out_dir / "transport_results.csv"
     fieldnames = list(rows[0].keys()) if rows else []
@@ -174,6 +225,7 @@ def main() -> int:
     args = parse_args()
     cfg = load_config(args.config)
     cfg["continue_on_error"] = args.continue_on_error
+    cfg["workers"] = args.workers if args.workers is not None else int(cfg.get("workers", 1))
     try:
         import pumapy  # noqa: F401
     except Exception as exc:

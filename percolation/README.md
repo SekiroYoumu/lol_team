@@ -52,6 +52,7 @@ conda activate puma
 - `stride_um`: 默认 `[10.0, 10.0, 10.0]`，表示 20 um 窗口、10 um 步长的滑动窗口；设置为 `null` 或与 `subvolume_um` 相同即可做非重叠规则网格。
 - `field_output`: 默认 `all`，为每个 sub-volume 保存 concentration/potential map、flux vector map 和 flux magnitude；如需省硬盘可改成 `representative`。
 - `field_dtype`: 默认 `float32`，用于减小 field map 文件体积。
+- `workers`: 默认 `8`，批量 PuMA 计算的并行进程数。64C/128G 服务器建议先用 8 个进程、每进程 1 线程；如果负载稳定，再提高到 12 或 16 个进程。
 - `smoke_test_um`: 本地 PuMA 小体积测试尺寸。
 - `conductivity`: 默认 CAM=`1e-6`, SE-rich=`1.0`, Void/carbon-rich=`1e-6`。
 - `side_bc`: 默认 `symmetric`，脚本会传给 PuMA 为 `s`。
